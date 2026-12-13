@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ConfirmDialog from "./ConfirmDialog";
 import { deleteBook } from "../utils/bookManagement";
 import "./DeleteBookButton.css";
 
@@ -22,8 +23,7 @@ function DeleteBookButton({ book, onDeleted }) {
       </button>
 
       {showConfirm && (
-        <div className="modal-overlay">
-          <div className="modal-box">
+        <ConfirmDialog onClose={() => setShowConfirm(false)}>
             <h3>Delete this book?</h3>
             <p>This book will be removed from the catalogue. This cannot be undone.</p>
 
@@ -35,8 +35,7 @@ function DeleteBookButton({ book, onDeleted }) {
                 Delete
               </button>
             </div>
-          </div>
-        </div>
+        </ConfirmDialog>
       )}
     </>
   );
