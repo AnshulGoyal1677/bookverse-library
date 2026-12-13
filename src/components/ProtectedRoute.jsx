@@ -1,13 +1,6 @@
-import { Navigate } from "react-router-dom";
-
-// Wrap a page with this component to require login before viewing it.
-// Example: <ProtectedRoute currentUser={currentUser}><Profile /></ProtectedRoute>
-function ProtectedRoute({ currentUser, children }) {
-  if (!currentUser) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+export default function ProtectedRoute({ children }) {
+  const { currentUser } = useAuth();
+  return currentUser ? children : <Navigate to="/login" replace />;
 }
-
-export default ProtectedRoute;

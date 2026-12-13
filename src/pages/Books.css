@@ -68,6 +68,42 @@
   color: #ffffff;
 }
 
+.sort-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.sort-select {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.load-more-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+.load-error {
+  color: var(--color-danger);
+}
+
+.load-more-note {
+  font-size: 14px;
+  text-align: center;
+}
+
 @media (max-width: 600px) {
   .books-title {
     font-size: 26px;

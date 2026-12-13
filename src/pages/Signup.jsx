@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import './Auth.css';
 
 function Signup() {
   const navigate = useNavigate();
+  const formRef = useRef(null);
+  const { signup } = useAuth();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -28,6 +31,7 @@ function Signup() {
     e.preventDefault();
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.password || !formData.confirmPassword) {
+      formRef.current?.querySelector('input:invalid')?.focus();
       setError('Please fill in all fields.');
       return;
     }
@@ -47,23 +51,8 @@ function Signup() {
       return;
     }
 
-    const existingUsers = JSON.parse(localStorage.getItem('bookverse_users') || '[]');
-    const userExists = existingUsers.some((u) => u.email.toLowerCase() === formData.email.toLowerCase().trim());
-
-    if (userExists) {
-      setError('An account with this email already exists.');
-      return;
-    }
-
-    const newUser = {
-      name: formData.name.trim(),
-      email: formData.email.toLowerCase().trim(),
-      password: formData.password
-    };
-
-    existingUsers.push(newUser);
-    localStorage.setItem('bookverse_users', JSON.stringify(existingUsers));
-
+    const result = signup(formData);
+    if (!result.success) { setError(result.message); return; }
     navigate('/login');
   };
 
@@ -73,16 +62,16 @@ function Signup() {
         <h2>Join BookVerse</h2>
         <p className="auth-subtitle">Create your account to start exploring</p>
 
-        {error && <div className="auth-alert error-alert">{error}</div>}
+        {error && <div className="auth-alert error-alert" role="alert">{error}</div>}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form ref={formRef} className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="name">Full Name</label>
             <input
               type="text"
               id="name"
               placeholder="Enter your full name"
-              value={formData.name}
+              required value={formData.name}
               onChange={handleChange}
             />
           </div>
@@ -93,7 +82,7 @@ function Signup() {
               type="email"
               id="email"
               placeholder="Enter your email"
-              value={formData.email}
+              required value={formData.email}
               onChange={handleChange}
             />
           </div>
@@ -104,7 +93,7 @@ function Signup() {
               type="password"
               id="password"
               placeholder="Create a password"
-              value={formData.password}
+              required value={formData.password}
               onChange={handleChange}
             />
           </div>
@@ -115,7 +104,7 @@ function Signup() {
               type="password"
               id="confirmPassword"
               placeholder="Confirm your password"
-              value={formData.confirmPassword}
+              required value={formData.confirmPassword}
               onChange={handleChange}
             />
           </div>

@@ -5,6 +5,7 @@ function CategoryFilter({ categories, selectedCategory, setSelectedCategory }) {
       {categories.map((category) => (
         <button
           key={category}
+          aria-pressed={selectedCategory === category}
           onClick={() => setSelectedCategory(category)}
           className={`category-btn ${selectedCategory === category ? 'active' : ''}`}
         >

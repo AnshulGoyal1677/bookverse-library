@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { books } from '../data/books';
+import { getAllBooks } from '../utils/bookManagement';
 import BookCard from '../components/BookCard';
 import './Home.css';
 
@@ -10,7 +10,7 @@ function Home() {
   const navigate = useNavigate();
   const [heroSearch, setHeroSearch] = useState('');
 
-  const newArrivals = books.slice(0, 4);
+  const newArrivals = getAllBooks().slice(0, 4);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
