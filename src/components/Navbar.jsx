@@ -1,6 +1,8 @@
+import { useAuth } from '../hooks/useAuth';
 import { Link, NavLink } from 'react-router-dom';
 
-function Navbar({ currentUser }) {
+function Navbar() {
+  const { currentUser } = useAuth();
   const linkClass = ({ isActive }) => (isActive ? 'active' : '');
 
   return (
@@ -16,6 +18,9 @@ function Navbar({ currentUser }) {
           </NavLink>
           <NavLink to="/wishlist" className={linkClass}>
             Wishlist
+          </NavLink>
+          <NavLink to="/reading-dashboard" className={linkClass}>
+            Reading Dashboard
           </NavLink>
           <NavLink to="/add-book" className={linkClass}>
             Add Book

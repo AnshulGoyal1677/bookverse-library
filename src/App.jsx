@@ -1,63 +1,86 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { Provider } from 'react-redux';
+import { useAuth } from './hooks/useAuth';
+import { createUserStore } from './store/store';
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
-import Home from './pages/Home';
-import Books from './pages/Books';
-import BookDetails from './pages/BookDetails';
-import Wishlist from './pages/Wishlist';
-import AddBook from './pages/AddBook';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Profile from './pages/Profile';
-import NotFound from './pages/NotFound';
+const Home = lazy(() => import('./pages/Home'));
+const Books = lazy(() => import('./pages/Books'));
+const OnlineBookDetails = lazy(() => import('./pages/OnlineBookDetails'));
+const BookDetails = lazy(() => import('./pages/BookDetails'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
+const AddBook = lazy(() => import('./pages/AddBook'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Profile = lazy(() => import('./pages/Profile'));
+const ReadingDashboard = lazy(() => import('./pages/ReadingDashboard'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+import { ReadingProvider } from './context/ReadingProvider';
 import './App.css';
 
-function App() {
-  // The logged-in user is kept here (in the top-level App component) and
-  // passed down as a prop to whichever page needs it. This is "lifting
-  // state up" so Navbar, Login and Profile can all share the same value.
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedSession = localStorage.getItem('bookverse_session');
-    return savedSession ? JSON.parse(savedSession) : null;
-  });
-
+function UserApp({ currentUser }) {
+  const [store] = useState(() => createUserStore(currentUser?.email || null));
   return (
-    <div className="app-layout">
-      <Navbar currentUser={currentUser} />
+    <Provider store={store}><ReadingProvider key={currentUser?.email || 'guest'} currentUser={currentUser}>
+      <div className="app-layout">
+        <Navbar />
 
-      <main className="main-content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/catalogue" element={<Books />} />
-          <Route path="/books/:id" element={<BookDetails />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route
-            path="/add-book"
-            element={
-              <ProtectedRoute currentUser={currentUser}>
-                <AddBook />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/login" element={<Login setCurrentUser={setCurrentUser} />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute currentUser={currentUser}>
-                <Profile currentUser={currentUser} setCurrentUser={setCurrentUser} />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </main>
+        <main className="main-content">
+          <Suspense fallback={<p className="container" role="status">Loading page…</p>}><Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/catalogue" element={<Books />} />
+            <Route path="/books">
+              <Route path=":id" element={<BookDetails />} />
+              <Route path="online/:workId" element={<OnlineBookDetails />} />
+            </Route>
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route
+              path="/reading-dashboard"
+              element={
+                <ProtectedRoute>
+                  <ReadingDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/add-book"
+              element={
+                <ProtectedRoute>
+                  <AddBook currentUser={currentUser} />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-book/:id"
+              element={
+                <ProtectedRoute>
+                  <AddBook currentUser={currentUser} />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes></Suspense>
+        </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </ReadingProvider></Provider>
   );
 }
 
-export default App;
+export default function App() {
+  const { currentUser } = useAuth();
+  return <UserApp key={currentUser ? `user:${currentUser.email}` : 'guest'} currentUser={currentUser} />;
+}
