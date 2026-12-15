@@ -38,11 +38,11 @@ function Books() {
       setTotalOnline(result.total);
       setNextPage(page => page + 1);
     } catch (error) {
-      console.log('Load more failed:', error);
+      console.error('Load more failed:', error);
       setLoadError('Could not load more books. Please check your internet and try again.');
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   // Built-in books + books the user added (minus deleted ones) + online books.
@@ -50,9 +50,9 @@ function Books() {
   const allBooks = useMemo(() => [...localBooks, ...onlineBooks], [localBooks, onlineBooks]);
   const categories = ['All', ...new Set(allBooks.map((book) => book.category))];
 
-  const sortedBooks = useMemo(() => {
+const sortedBooks = useMemo(() => {
+  const term = debouncedSearchTerm.trim().toLowerCase();
   const filteredBooks = allBooks.filter((book) => {
-    const term = debouncedSearchTerm.trim().toLowerCase();
     const matchesSearch =
       book.title.toLowerCase().includes(term) || book.author.toLowerCase().includes(term);
     const matchesCategory =
