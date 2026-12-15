@@ -1,12 +1,15 @@
-// src/utils/onlineBooks.js
-// Gets books from the free Open Library API (no key needed).
-// Each call returns one "page" of books, so the catalogue can ask for page 1,
-// then page 2, and so on when the user presses "Load More".
+// Gets paginated books from the Open Library API.
 
 import { getJSON } from './apiClient';
+
 export const BOOKS_PER_PAGE = 20;
 
 export async function fetchOnlineBooks(page) {
+  // Validate the page number before making an API request.
+  if (!Number.isInteger(page) || page < 1) {
+    throw new Error('Invalid page number');
+  }
+
   const url =
     "https://openlibrary.org/search.json?q=subject:fiction" +
     "&fields=key,title,author_name,cover_i,ratings_average" +
@@ -14,32 +17,64 @@ export async function fetchOnlineBooks(page) {
     "&page=" + page;
 
   const data = await getJSON(url);
-  if (!Array.isArray(data.docs)) throw new Error('Invalid book response');
 
-  // Keep only books that have a cover photo, and shape them like our own books.
-  const booksWithCover = data.docs.filter((doc) => doc?.cover_i && typeof doc.title === "string" && /^\/works\/OL[0-9]+W$/.test(doc.key));
+  // Validate the structure of the API response.
+  if (
+    !data ||
+    !Array.isArray(data.docs) ||
+    !Number.isInteger(data.numFound) ||
+    data.numFound < 0
+  ) {
+    throw new Error('Invalid book response');
+  }
+
+  // Ignore incomplete or invalid book records.
+  const booksWithCover = data.docs.filter((doc) =>
+    doc &&
+    Number.isInteger(doc.cover_i) &&
+    doc.cover_i > 0 &&
+    typeof doc.title === "string" &&
+    doc.title.trim().length > 0 &&
+    typeof doc.key === "string" &&
+    /^\/works\/OL[0-9]+W$/.test(doc.key)
+  );
 
   const books = booksWithCover.map((doc) => {
+    const author = Array.isArray(doc.author_name)
+      ? doc.author_name.find(
+          name => typeof name === "string" && name.trim().length > 0
+        )
+      : undefined;
+
     const book = {
-      id: doc.key, // e.g. "/works/OL123W" - never clashes with our number ids
-      title: doc.title,
-      author: doc.author_name?.[0] || "Unknown author",
+      id: doc.key,
+      title: doc.title.trim(),
+      author: author?.trim() || "Unknown author",
       category: "Fiction",
-      // Open Library has no prices, so we make a SAMPLE price between 5.00 and 29.99.
-      // It comes from the cover id, so the same book always gets the same price.
+
+      // Open Library does not provide prices.
+      // Generate a consistent sample price using the cover ID.
       price: 5 + (doc.cover_i % 2500) / 100,
-      coverImage: "https://covers.openlibrary.org/b/id/" + doc.cover_i + "-M.jpg",
+
+      coverImage:
+        "https://covers.openlibrary.org/b/id/" +
+        doc.cover_i + "-M.jpg",
+
       isFromApi: true,
       link: "https://openlibrary.org" + doc.key,
     };
 
-    // Not every book has a rating, so we add it only when it exists.
-    if (doc.ratings_average) {
+    // Include the rating only if it is valid.
+    if (
+      Number.isFinite(doc.ratings_average) &&
+      doc.ratings_average > 0 &&
+      doc.ratings_average <= 5
+    ) {
       book.rating = Math.round(doc.ratings_average * 10) / 10;
     }
 
     return book;
   });
 
-  return { books: books, total: data.numFound };
+  return { books, total: data.numFound };
 }
