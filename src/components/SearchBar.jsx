@@ -1,8 +1,19 @@
-
 import { useRef } from "react";
 
 function SearchBar({ searchTerm, setSearchTerm }) {
   const inputRef = useRef(null);
+
+  const clearSearch = () => {
+    setSearchTerm("");
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape" && searchTerm) {
+      clearSearch();
+    }
+  };
+
   return (
     <div className="search-container">
       <input
@@ -13,8 +24,18 @@ function SearchBar({ searchTerm, setSearchTerm }) {
         placeholder="Search books by title or author..."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
+        onKeyDown={handleKeyDown}
       />
-      {searchTerm && <button type="button" className="btn btn-outline" onClick={() => { setSearchTerm(""); inputRef.current?.focus(); }}>Clear</button>}
+
+      {searchTerm && (
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={clearSearch}
+        >
+          Clear
+        </button>
+      )}
     </div>
   );
 }
