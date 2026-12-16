@@ -12,17 +12,57 @@ export default function AuthProvider({ children }) {
     const saved = read('bookverse_session', null);
     return typeof saved?.email === 'string' ? saved : null;
   });
-  const signup = useCallback(({ name, email, password }) => {
-    const normalized = email.trim().toLowerCase();
-    if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || password.length < 6) return { success: false, message: 'Enter valid registration details.' };
-    try {
-      const list = users();
-      if (list.some(user => user.email.toLowerCase() === normalized)) return { success: false, message: 'An account with this email already exists.' };
-      // Demo only: never use real passwords in this browser-only application.
-      localStorage.setItem('bookverse_users', JSON.stringify([...list, { name: name.trim(), email: normalized, password }]));
-      return { success: true };
-    } catch { return { success: false, message: 'Unable to create your account.' }; }
-  }, []);
+const signup = useCallback((data = {}) => {
+  const { name, email, password } = data ?? {};
+
+  if (
+    typeof name !== 'string' ||
+    typeof email !== 'string' ||
+    typeof password !== 'string'
+  ) {
+    return {
+      success: false,
+      message: 'Enter valid registration details.'
+    };
+  }
+
+  const normalized = email.trim().toLowerCase();
+
+  if (
+    !name.trim() ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ||
+    password.length < 6
+  ) {
+    return {
+      success: false,
+      message: 'Enter valid registration details.'
+    };
+  }
+
+  try {
+    const list = users();
+
+    if (list.some(user => user.email.toLowerCase() === normalized)) {
+      return {
+        success: false,
+        message: 'An account with this email already exists.'
+      };
+    }
+
+    // Demo only: never use real passwords in this browser-only application.
+    localStorage.setItem(
+      'bookverse_users',
+      JSON.stringify([...list, { name: name.trim(), email: normalized, password }])
+    );
+
+    return { success: true };
+  } catch {
+    return {
+      success: false,
+      message: 'Unable to create your account.'
+    };
+  }
+}, []);
   const login = useCallback((email, password) => {
     try {
       const user = users().find(user => user.email.toLowerCase() === email.trim().toLowerCase() && user.password === password);
